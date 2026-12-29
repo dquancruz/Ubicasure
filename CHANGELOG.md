@@ -1,3 +1,10 @@
+## [0.3.2] - 2026-12-29
+
+- Merge pull request #10 from dquancruz/fix/password-hash-exposure
+- Merge pull request #9 from dquancruz/docs/readme-nextjs
+- fix(back): stop exposing the password hash in the token and login response
+- fix: run root frontend scripts with Next.js and update docs
+
 ## [0.3.1] - 2026-06-06
 
 - fix: replace all El Salvador references with Guatemala
