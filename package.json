@@ -7,13 +7,13 @@
   "scripts": {
     "install:all": "pnpm install",
     "dev": "concurrently \"pnpm run dev:back\" \"pnpm run dev:front\"",
-    "dev:back": "cd back && nodemon index.js",
-    "dev:front": "cd front && ng serve",
-    "build": "cd front && ng build",
+    "dev:back": "pnpm --filter propuesta-back exec nodemon index.js",
+    "dev:front": "pnpm --filter map exec next dev -p 4200",
+    "build": "pnpm --filter map run build",
     "build:back": "echo \"Backend has no build step (plain Node.js)\"",
     "build:all": "pnpm --filter map run build && pnpm run start",
     "start": "cd back && node index.js",
-    "start:front": "cd front && ng serve",
+    "start:front": "pnpm run build && serve front/out -l 4200 --no-port-switching",
     "prepare": "husky",
     "test": "pnpm -r test",
     "lint": "pnpm --filter map run lint",
@@ -25,6 +25,7 @@
   },
   "devDependencies": {
     "concurrently": "^8.2.2",
-    "husky": "^9.1.7"
+    "husky": "^9.1.7",
+    "serve": "^14.2.8"
   }
 }
