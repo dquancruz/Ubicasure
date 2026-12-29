@@ -179,7 +179,7 @@ Run from the repo root:
 | `pnpm run start:front` | Build the frontend and serve `front/out` on port 4200 |
 | `pnpm run lint` | Run ESLint on the frontend (currently reports errors) |
 | `pnpm run type-check` | TypeScript check on the frontend |
-| `pnpm test` | Placeholder: there are no tests yet |
+| `pnpm test` | Backend tests with `node --test` (no database needed) |
 
 `build:all` builds the frontend, but the backend does not serve `front/out`. The `auto-commit`, `auto-pr`, `auto-jira` and `dashboard` scripts require `minimist`, which is not listed as a dependency.
 
