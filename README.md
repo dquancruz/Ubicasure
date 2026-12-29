@@ -6,10 +6,11 @@ A location-based emergency service station finder for Guatemala. Users can view 
 
 | Layer | Technology |
 |---|---|
-| Frontend | Angular 19, Google Maps API, Firebase Hosting |
-| Backend | Node.js 22+, Express 4, MongoDB (Mongoose) |
+| Frontend | Next.js 16 (App Router, static export), React 19, TypeScript, Tailwind CSS 4, shadcn/ui, `@vis.gl/react-google-maps` |
+| Backend | Node.js 22+, Express 4, MongoDB (Mongoose 6) |
 | Auth | JWT (jsonwebtoken) + bcryptjs |
 | Database | MongoDB (Atlas or local via Docker) |
+| Hosting | Firebase Hosting (frontend), Render (backend) |
 | Package manager | pnpm (workspace monorepo) |
 
 ## Project Structure
@@ -24,16 +25,18 @@ ubicasure/
 │   │   ├── routes/
 │   │   ├── services/      # JWT auth + ensureAuth middleware
 │   │   └── utils/
-│   ├── .env               # Local secrets (gitignored)
-│   ├── .env.example       # Template for secrets
+│   ├── .env.example       # Template for back/.env (gitignored)
 │   ├── Dockerfile
 │   └── index.js
-├── front/                 # Angular 19 SPA (port 4200)
-│   └── src/app/
-│       ├── components/    # 14 route components
-│       ├── guards/
-│       ├── models/
-│       └── services/      # HttpClient services + AuthStorageService
+├── front/                 # Next.js app (static export to front/out)
+│   ├── app/               # Routes: (auth) and (dashboard) groups
+│   ├── components/        # layout, map, stations, ui
+│   ├── context/           # Auth context
+│   ├── hooks/
+│   ├── lib/               # API client, constants, types
+│   ├── public/img/        # Map marker icons and photos
+│   ├── firebase.json
+│   └── next.config.ts
 ├── scripts/               # Dev tooling (auto-commit, auto-pr, auto-jira, dashboard)
 ├── .github/workflows/     # GitHub Actions CI/CD
 ├── .husky/                # Git hooks
@@ -45,28 +48,27 @@ ubicasure/
 ## Prerequisites
 
 - Node.js 22+
-- pnpm 9+: `npm install -g pnpm`
-- Angular CLI 19: `pnpm add -g @angular/cli@19`
-- MongoDB (Railway service, MongoDB Atlas, or local via Docker)
-- Google Maps API key with Maps JavaScript API enabled
+- pnpm 9 (`npm install -g pnpm@9`)
+- MongoDB (Atlas, or local via Docker)
+- Google Maps API key with Maps JavaScript API and Places API enabled
 
 ## Setup
 
 **1. Clone and install dependencies**
 
 ```bash
-git clone <repo-url>
-cd ubicasure
+git clone https://github.com/dquancruz/Ubicasure.git
+cd Ubicasure
 pnpm install
 ```
 
-**2. Configure environment variables**
+**2. Configure the backend**
 
 ```bash
 cp back/.env.example back/.env
 ```
 
-Fill in `back/.env` with your values:
+Fill in `back/.env`:
 
 ```
 MONGO_URI=mongodb://localhost:27017/ubicasure
@@ -75,31 +77,47 @@ ADMIN_PASSWORD=your-admin-password
 PORT=3200
 ```
 
-Update `front/src/environments/environment.ts` with your Google Maps and Firebase keys.
+On every start the backend creates or updates the `SuperAdmin` user with `ADMIN_PASSWORD`. Use at least 8 characters, or the login form will reject it.
 
-**3. Run in development**
+**3. Configure the frontend**
+
+Create `front/.env.local`:
+
+```
+NEXT_PUBLIC_API_URL=http://localhost:3200
+NEXT_PUBLIC_MAPS_API_KEY=your-google-maps-api-key
+```
+
+`NEXT_PUBLIC_API_URL` defaults to `http://localhost:3200`. Both values are embedded in the build.
+
+**4. Run in development**
+
+From the repo root:
 
 ```bash
-pnpm run dev          # Starts both backend (3200) and frontend (4200) concurrently
+pnpm run dev          # Backend (3200) and frontend (4200) concurrently
 pnpm run dev:back     # Backend only
 pnpm run dev:front    # Frontend only
 ```
 
+The frontend must run on port 4200: it is the only local origin allowed by the backend CORS settings.
+
 ## Docker (alternative local setup)
 
-Starts the backend and a MongoDB instance together — no local MongoDB installation needed.
+Starts the backend and a MongoDB instance together, so no local MongoDB installation is needed.
 
 ```bash
 cp back/.env.example back/.env
 # Set MONGO_URI=mongodb://mongodb:27017/ubicasure in back/.env
-docker-compose up
+# and replace JWT_SECRET and ADMIN_PASSWORD
+docker compose up
 ```
 
-The Angular frontend still runs separately with `pnpm run dev:front`.
+The frontend still runs separately (see step 4).
 
 ## API Endpoints
 
-All station endpoints require an `Authorization: <token>` header.
+All station endpoints require an `Authorization: <token>` header (the raw token, without `Bearer`). Tokens expire after 24 hours.
 
 ### Auth (`/user`)
 
@@ -120,19 +138,25 @@ All station endpoints require an `Authorization: <token>` header.
 | GET | `/station/getMunicipalStationsF` | Auth | Municipal fire dept |
 | GET | `/station/getVolunteerStationsF` | Auth | Volunteer fire dept |
 | POST | `/station/createStation` | Admin | Create station |
-| PUT | `/station/updateStation/:id` | Admin | Update station |
-| DELETE | `/station/deleteStation/:id` | Admin | Delete station |
+| PUT | `/station/updateStation/:idS` | Admin | Update station |
+| DELETE | `/station/deleteStation/:idS` | Admin | Delete station |
 
 ## Frontend Routes
 
-| Path | Guard | Description |
+| Path | Access | Description |
 |---|---|---|
 | `/` | Public | Home |
 | `/login` | Public | Login |
 | `/register` | Public | Registration |
-| `/mapa` | Auth | Interactive map (main view) |
-| `/estacionesPolicia` | Auth | Police station list |
-| `/estacionesBomberos` | Auth | Fire station list |
+| `/map` | Auth | Map with all stations |
+| `/police/national` | Auth | National police |
+| `/police/municipal` | Auth | Municipal police |
+| `/police/all` | Auth | All police stations |
+| `/fire/municipal` | Auth | Municipal fire dept |
+| `/fire/volunteer` | Auth | Volunteer fire dept |
+| `/fire/all` | Auth | All fire stations |
+
+The session is kept in memory, so reloading the page logs you out.
 
 ## Roles
 
@@ -141,54 +165,48 @@ All station endpoints require an `Authorization: <token>` header.
 | `CLIENT` | View stations and map |
 | `ADMIN` | View + create, update, delete stations |
 
-## Development Scripts
+## Scripts
 
-Available from the repo root via `pnpm run <script>`:
+Run from the repo root:
 
-| Script | Description |
+| Command | Description |
 |---|---|
-| `dev` | Start both servers concurrently |
-| `dev:back` | Start backend only |
-| `dev:front` | Start frontend only |
-| `build` | Angular production build |
-| `build:all` | Build Angular, then start Express to serve it |
-| `start` | Start backend only (production) |
-| `test` | Run tests across all workspace packages |
-| `lint` | Run Angular lint |
-| `type-check` | TypeScript type check |
-| `auto-commit` | Automated commit helper (scripts/auto-commit.js) |
-| `auto-pr` | Automated PR creation (scripts/auto-pr.js) |
-| `auto-jira` | Automated Jira Epic/Story creation (scripts/auto-jira.js) |
-| `dashboard` | Dev progress dashboard (scripts/dashboard.js) |
+| `pnpm run dev` | Start backend and frontend in development |
+| `pnpm run dev:back` | Start the backend with nodemon |
+| `pnpm run dev:front` | Start the Next.js dev server on port 4200 |
+| `pnpm start` | Start the backend (production) |
+| `pnpm run build` | Build the frontend into `front/out` |
+| `pnpm run start:front` | Build the frontend and serve `front/out` on port 4200 |
+| `pnpm run lint` | Run ESLint on the frontend (currently reports errors) |
+| `pnpm run type-check` | TypeScript check on the frontend |
+| `pnpm test` | Placeholder: there are no tests yet |
+
+`build:all` builds the frontend, but the backend does not serve `front/out`. The `auto-commit`, `auto-pr`, `auto-jira` and `dashboard` scripts require `minimist`, which is not listed as a dependency.
 
 ## Deployment
 
-### Backend (pending Railway migration)
+Merging a pull request into `master` runs `.github/workflows/on-merge.yml`, which bumps the version, creates a GitHub release, and then deploys both apps.
 
-The Heroku free tier was discontinued in November 2022. Migration to Railway is planned — see `update-plan.md`.
+### Backend (Render)
 
-For a unified deploy (Express serves the Angular build):
+The workflow calls a Render deploy hook (secret `RENDER_DEPLOY_HOOK_URL`). The production frontend is built against `https://ubicasure.onrender.com`.
 
-```bash
-pnpm run build:all
-```
-
-Set the required environment variables (`MONGO_URI`, `JWT_SECRET`, `ADMIN_PASSWORD`, `PORT`) in your hosting provider's dashboard.
+Set `MONGO_URI`, `JWT_SECRET` and `ADMIN_PASSWORD` in the Render dashboard.
 
 ### Frontend (Firebase Hosting)
 
-Firebase project: `propuestaestaciones`
+Firebase project: `ubicasure-43ef4` (https://ubicasure-43ef4.web.app)
+
+The workflow builds the static export and deploys `front/out`. It needs the `FIREBASE_TOKEN` and `NEXT_PUBLIC_MAPS_API_KEY` secrets.
+
+To deploy manually:
 
 ```bash
+NEXT_PUBLIC_API_URL=https://ubicasure.onrender.com pnpm --filter map run build  # also needs NEXT_PUBLIC_MAPS_API_KEY
 cd front
-ng build                     # Outputs to dist/map
-firebase deploy              # Deploy to Firebase Hosting
+firebase deploy --only hosting
 ```
 
 ## Geographic Constraint
 
-Stations are restricted to the San Salvador metropolitan area (lat 14.53-14.68, lng -90.64 to -90.47). This is enforced server-side in the station controller.
-
-## Contributing
-
-See `update-plan.md` for the prioritized improvement backlog before adding new features.
+New stations are restricted to the Guatemala City area (lat 14.53 to 14.68, lng -90.64 to -90.47). The station controller enforces this on creation, and coordinates cannot be edited afterwards.
