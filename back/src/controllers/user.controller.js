@@ -68,9 +68,9 @@ exports.login = async(req,res)=>{
 
         if(userExist && await checkPassword(params.password, userExist.password)){
             let token = await jwt.createToken(userExist);
-            delete userExist.password;
+            const { password, ...user } = userExist.toObject();
 
-            return res.send({token, user:userExist, message: 'Logueado satisfactoriamente'});
+            return res.send({token, user, message: 'Logueado satisfactoriamente'});
         }else return res.status(401).send({message: 'Credentiales inválidas'});
     }catch(err){
         console.log(err);
