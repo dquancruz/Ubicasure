@@ -5,6 +5,14 @@ on:
   pull_request:
     branches: [main, master]
     types: [closed]
+    # Docs-only PRs don't create a release or deploy
+    paths-ignore:
+      - '**/*.md'
+
+# One release at a time; a run in progress is never cancelled
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 # Only run if the PR was actually MERGED (not just closed)
 jobs:
@@ -20,6 +28,8 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
         with:
+          # Latest base branch, so a queued run includes the previous release commit
+          ref: ${{ github.event.pull_request.base.ref }}
           fetch-depth: 0  # full history to analyze commits since last tag
           token: ${{ secrets.GITHUB_TOKEN }}
 
