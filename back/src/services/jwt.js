@@ -8,7 +8,6 @@ exports.createToken = async (user) => {
         let payload = {
             sub: user._id,
             username: user.username,
-            password: user.password,
             name: user.name,
             surname: user.surname,
             phone: user.phone,

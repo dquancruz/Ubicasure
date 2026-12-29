@@ -4,7 +4,7 @@
   "description": "Proyecto Final",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"No tests configured yet\" && exit 0",
+    "test": "node --test",
     "start": "node index.js"
   },
   "author": "Grupo 4",
