@@ -179,13 +179,13 @@ Run from the repo root:
 | `pnpm run start:front` | Build the frontend and serve `front/out` on port 4200 |
 | `pnpm run lint` | Run ESLint on the frontend (currently reports errors) |
 | `pnpm run type-check` | TypeScript check on the frontend |
-| `pnpm test` | Placeholder: there are no tests yet |
+| `pnpm test` | Backend tests with `node --test` (no database needed) |
 
 `build:all` builds the frontend, but the backend does not serve `front/out`. The `auto-commit`, `auto-pr`, `auto-jira` and `dashboard` scripts require `minimist`, which is not listed as a dependency.
 
 ## Deployment
 
-Merging a pull request into `master` runs `.github/workflows/on-merge.yml`, which bumps the version, creates a GitHub release, and then deploys both apps.
+Merging a pull request into `master` runs `.github/workflows/on-merge.yml`, which bumps the version, creates a GitHub release, and then deploys both apps. PRs that only change Markdown files are skipped.
 
 ### Backend (Render)
 

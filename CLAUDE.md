@@ -53,14 +53,14 @@ Never commit real secrets. Use `.env` files (gitignored).
 
 ## Deployment Status
 
-Merging a PR into `master` releases and deploys (`.github/workflows/on-merge.yml`):
+Merging a PR into `master` releases and deploys (`.github/workflows/on-merge.yml`), except PRs that only change Markdown files:
 
 - **Backend**: Render, via deploy hook (`https://ubicasure.onrender.com`).
 - **Frontend**: Firebase Hosting (project: `ubicasure-43ef4`).
 
 ## Testing
 
-No tests exist yet. The backend has a placeholder test script and the frontend has none.
+The backend uses `node --test` (`pnpm test`). `back/test/auth-password.test.js` checks that neither the login token nor the login response includes the password; it needs no database. The frontend has no tests.
 
 ## Common Tasks
 

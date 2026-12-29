@@ -5,6 +5,15 @@ on:
   pull_request:
     branches: [main, master]
     types: [closed]
+    # Docs-only PRs don't create a release or deploy
+    paths-ignore:
+      - '**/*.md'
+
+# One release at a time; a run in progress is never cancelled
+concurrency:
+  # Only merged PRs share the queue; closed, unmerged ones get their own group
+  group: ${{ github.event.pull_request.merged == true && 'release' || github.run_id }}
+  cancel-in-progress: false
 
 # Only run if the PR was actually MERGED (not just closed)
 jobs:
@@ -20,6 +29,8 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
         with:
+          # Latest base branch, so a queued run includes the previous release commit
+          ref: ${{ github.event.pull_request.base.ref }}
           fetch-depth: 0  # full history to analyze commits since last tag
           token: ${{ secrets.GITHUB_TOKEN }}
 
@@ -184,13 +195,19 @@ jobs:
           JIRA_HOST: ${{ secrets.JIRA_HOST }}
           JIRA_EMAIL: ${{ secrets.JIRA_EMAIL }}
           JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
+          # Untrusted text goes through env so the shell never parses it as code
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          BRANCH: ${{ github.event.pull_request.head.ref }}
         run: |
+          if [ -z "$JIRA_HOST" ] || [ -z "$JIRA_EMAIL" ] || [ -z "$JIRA_API_TOKEN" ]; then
+            echo "Jira credentials not configured. Skipping Jira update."
+            exit 0
+          fi
+
           NEW_TAG="${{ steps.version.outputs.new_tag }}"
-          PR_TITLE="${{ github.event.pull_request.title }}"
           PR_NUMBER="${{ github.event.pull_request.number }}"
 
           # Extract Jira keys from PR title and branch (e.g., PROJ-123)
-          BRANCH="${{ github.event.pull_request.head.ref }}"
           KEYS=$(echo "$PR_TITLE $BRANCH" | grep -oE "[A-Z]+-[0-9]+" | sort -u)
 
           if [ -z "$KEYS" ]; then
