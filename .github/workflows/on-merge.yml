@@ -199,6 +199,11 @@ jobs:
           PR_TITLE: ${{ github.event.pull_request.title }}
           BRANCH: ${{ github.event.pull_request.head.ref }}
         run: |
+          if [ -z "$JIRA_HOST" ] || [ -z "$JIRA_EMAIL" ] || [ -z "$JIRA_API_TOKEN" ]; then
+            echo "Jira credentials not configured. Skipping Jira update."
+            exit 0
+          fi
+
           NEW_TAG="${{ steps.version.outputs.new_tag }}"
           PR_NUMBER="${{ github.event.pull_request.number }}"
 
