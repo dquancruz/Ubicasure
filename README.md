@@ -185,7 +185,7 @@ Run from the repo root:
 
 ## Deployment
 
-Merging a pull request into `master` runs `.github/workflows/on-merge.yml`, which bumps the version, creates a GitHub release, and then deploys both apps.
+Merging a pull request into `master` runs `.github/workflows/on-merge.yml`, which bumps the version, creates a GitHub release, and then deploys both apps. PRs that only change Markdown files are skipped.
 
 ### Backend (Render)
 

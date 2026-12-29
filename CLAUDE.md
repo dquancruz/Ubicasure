@@ -53,7 +53,7 @@ Never commit real secrets. Use `.env` files (gitignored).
 
 ## Deployment Status
 
-Merging a PR into `master` releases and deploys (`.github/workflows/on-merge.yml`):
+Merging a PR into `master` releases and deploys (`.github/workflows/on-merge.yml`), except PRs that only change Markdown files:
 
 - **Backend**: Render, via deploy hook (`https://ubicasure.onrender.com`).
 - **Frontend**: Firebase Hosting (project: `ubicasure-43ef4`).
